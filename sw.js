@@ -1,23 +1,33 @@
-const SHELL_CACHE = "dolomiti-viewer-shell-v1";
+const SHELL_CACHE = "dolomiti-viewer-shell-v2";
 const TILE_CACHE = "dolomiti-viewer-tiles-v1";
 
-const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+const SHELL_ASSETS = ["./", "./index.html"];
+const OPTIONAL_ASSETS = ["./manifest.json", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+    caches
+      .open(SHELL_CACHE)
+      .then(async (cache) => {
+        await cache.addAll(SHELL_ASSETS).catch(() => {});
+        await Promise.all(OPTIONAL_ASSETS.map((a) => cache.add(a).catch(() => {})));
+      })
+      .then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener("activate", (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(
-        keys
-          .filter((k) => k !== SHELL_CACHE && k !== TILE_CACHE)
-          .map((k) => caches.delete(k))
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((k) => k !== SHELL_CACHE && k !== TILE_CACHE)
+            .map((k) => caches.delete(k))
+        )
       )
-    ).then(() => self.clients.claim())
+      .then(() => self.clients.claim())
   );
 });
 
