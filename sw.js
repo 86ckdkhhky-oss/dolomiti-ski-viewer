@@ -1,0 +1,69 @@
+const SHELL_CACHE = "dolomiti-viewer-shell-v1";
+const TILE_CACHE = "dolomiti-viewer-tiles-v1";
+
+const SHELL_ASSETS = ["./", "./index.html", "./manifest.json", "./icon-192.png", "./icon-512.png"];
+
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    caches.open(SHELL_CACHE).then((cache) => cache.addAll(SHELL_ASSETS)).then(() => self.skipWaiting())
+  );
+});
+
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    caches.keys().then((keys) =>
+      Promise.all(
+        keys
+          .filter((k) => k !== SHELL_CACHE && k !== TILE_CACHE)
+          .map((k) => caches.delete(k))
+      )
+    ).then(() => self.clients.claim())
+  );
+});
+
+self.addEventListener("fetch", (event) => {
+  const req = event.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  // Cache visited map tiles for offline resilience on the mountain
+  if (
+    url.hostname.includes("arcgisonline.com") ||
+    url.hostname.includes("opentopomap.org") ||
+    url.hostname.includes("openstreetmap.org")
+  ) {
+    event.respondWith(
+      caches.open(TILE_CACHE).then(async (cache) => {
+        const cached = await cache.match(req);
+        if (cached) return cached;
+        try {
+          const resp = await fetch(req);
+          if (resp.ok || resp.type === "opaque") {
+            cache.put(req, resp.clone());
+          }
+          return resp;
+        } catch {
+          return cached || Response.error();
+        }
+      })
+    );
+    return;
+  }
+
+  // App shell: network-first for navigation/assets with cache fallback
+  if (url.origin === self.location.origin) {
+    event.respondWith(
+      caches.open(SHELL_CACHE).then(async (cache) => {
+        try {
+          const resp = await fetch(req);
+          if (resp.ok) {
+            cache.put(req, resp.clone());
+          }
+          return resp;
+        } catch {
+          return (await cache.match(req)) || (await cache.match("./index.html")) || Response.error();
+        }
+      })
+    );
+  }
+});
