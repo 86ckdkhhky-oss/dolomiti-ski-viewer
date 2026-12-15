@@ -1,5 +1,5 @@
-const SHELL_CACHE = "dolomiti-viewer-shell-v2";
-const TILE_CACHE = "dolomiti-viewer-tiles-v1";
+const SHELL_CACHE = "dolomiti-viewer-shell-v3";
+const TILE_CACHE = "dolomiti-viewer-tiles-v2";
 
 const SHELL_ASSETS = ["./", "./index.html"];
 const OPTIONAL_ASSETS = ["./manifest.json", "./icon-192.png", "./icon-512.png"];
@@ -36,8 +36,10 @@ self.addEventListener("fetch", (event) => {
   if (req.method !== "GET") return;
   const url = new URL(req.url);
 
-  // Cache visited map tiles for offline resilience on the mountain
+  // Cache visited vector/DEM/raster map tiles & fonts for offline resilience on the mountain
   if (
+    url.hostname.includes("openfreemap.org") ||
+    url.hostname.includes("elevation-tiles-prod") ||
     url.hostname.includes("arcgisonline.com") ||
     url.hostname.includes("opentopomap.org") ||
     url.hostname.includes("openstreetmap.org")
