@@ -1,4 +1,4 @@
-const SHELL_CACHE = "dolomiti-viewer-shell-v7";
+const SHELL_CACHE = "dolomiti-viewer-shell-v8";
 const TILE_CACHE = "dolomiti-viewer-tiles-v2";
 
 const SHELL_ASSETS = ["./", "./index.html"];
