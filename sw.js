@@ -1,4 +1,4 @@
-const SHELL_CACHE = "dolomiti-viewer-shell-v5";
+const SHELL_CACHE = "dolomiti-viewer-shell-v6";
 const TILE_CACHE = "dolomiti-viewer-tiles-v2";
 
 const SHELL_ASSETS = ["./", "./index.html"];
@@ -29,6 +29,14 @@ self.addEventListener("activate", (event) => {
       )
       .then(() => self.clients.claim())
   );
+});
+
+self.addEventListener("message", (event) => {
+  if (event.data && event.data.type === "FLUSH_SHELL_CACHE") {
+    event.waitUntil(
+      caches.delete(SHELL_CACHE).then(() => self.skipWaiting())
+    );
+  }
 });
 
 self.addEventListener("fetch", (event) => {
